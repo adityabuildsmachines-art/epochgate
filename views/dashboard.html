@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Workspace · EpochGate — The 6th Draft</title>
+  <meta name="description" content="Log and manage GPU workloads, monitor compute hours, and analyze monthly spend inside EpochGate." />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <script src="/js/theme.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand-link" href="/" aria-label="The 6th Draft — EpochGate Home">
+        <span class="logo-frame">
+          <img class="logo-img" src="/assets/THE_6TH_DRAFT.jpeg" alt="The 6th Draft logo" />
+        </span>
+        <span class="brand-meta">
+          <span class="brand-product">EpochGate</span>
+          <span class="brand-sub">Workspace</span>
+        </span>
+      </a>
+
+      <div class="nav-actions">
+        <span class="user-chip" id="nav-user-email">Loading...</span>
+        <a class="btn btn-secondary btn-sm" id="nav-admin-link" href="/admin" style="display:none;">Admin Console</a>
+        <button type="button" class="theme-toggle" id="theme-toggle-btn" data-theme-toggle aria-label="Toggle color theme">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+          </svg>
+          <span data-theme-label>Light</span>
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" id="logout-btn">Log Out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <div class="container">
+      <div class="workspace-header">
+        <div class="workspace-title-group">
+          <span class="status-tag" style="width:fit-content;">Validation Phase · In Progress</span>
+          <h1>GPU Workload Workspace</h1>
+          <p class="muted mono" id="workspace-greeting" style="font-size:12px;">Authenticating session...</p>
+        </div>
+      </div>
+
+      <!-- KPI Summary Cards -->
+      <section class="kpi-grid" aria-label="Workspace KPIs">
+        <div class="kpi-card">
+          <span class="kpi-label">Total Compute Hours</span>
+          <span class="kpi-value" id="kpi-hours">0 hrs</span>
+          <span class="kpi-sub" id="kpi-hours-sub">0 runtime hrs logged</span>
+        </div>
+
+        <div class="kpi-card kpi-card--accent">
+          <span class="kpi-label">Estimated Monthly Spend</span>
+          <span class="kpi-value" id="kpi-spend">$0.00</span>
+          <span class="kpi-sub" id="kpi-spend-sub">$0.00/hr active burn</span>
+        </div>
+
+        <div class="kpi-card">
+          <span class="kpi-label">Active Jobs</span>
+          <span class="kpi-value" id="kpi-active">0</span>
+          <span class="kpi-sub" id="kpi-active-sub">0 running · 0 total</span>
+        </div>
+
+        <div class="kpi-card kpi-card--warn">
+          <span class="kpi-label">Idle Spend Flagged</span>
+          <span class="kpi-value" id="kpi-idle">$0.00</span>
+          <span class="kpi-sub" id="kpi-idle-sub">0 idle workloads flagged</span>
+        </div>
+      </section>
+
+      <div class="workspace-stack">
+        <div class="alert" id="dashboard-alert" role="status" aria-live="polite"></div>
+
+        <!-- Log Workload Panel -->
+        <section class="panel" aria-labelledby="log-job-heading">
+          <div class="panel-header">
+            <h2 class="panel-title" id="log-job-heading">Log GPU Workload</h2>
+            <span class="subtle mono" style="font-size:11px;">Persisted to SQLite · gpu_jobs</span>
+          </div>
+
+          <form id="job-form" class="job-form-grid" novalidate>
+            <div class="form-field">
+              <label class="form-label" for="job-name">Cluster / Job Name *</label>
+              <input class="input" id="job-name" name="job_name" type="text" placeholder="prod-llama-finetune" required maxlength="120" />
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="job-model">GPU Model</label>
+              <select class="select mono" id="job-model" name="gpu_model">
+                <option value="H200">H200</option>
+                <option value="H100" selected>H100</option>
+                <option value="H100 SXM">H100 SXM</option>
+                <option value="A100 80GB">A100 80GB</option>
+                <option value="A100">A100</option>
+                <option value="L40S">L40S</option>
+                <option value="A10G">A10G</option>
+                <option value="L4">L4</option>
+                <option value="T4">T4</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="job-count">GPUs</label>
+              <input class="input mono" id="job-count" name="gpu_count" type="number" min="1" max="4096" step="1" value="8" required />
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="job-hours">Runtime Hrs</label>
+              <input class="input mono" id="job-hours" name="hours_used" type="number" min="0" max="100000" step="0.5" value="24" required />
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="job-rate">Rate ($/hr)</label>
+              <input class="input mono" id="job-rate" name="hourly_rate" type="number" min="0" max="1000" step="0.01" value="2.85" required />
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="job-status">Status</label>
+              <select class="select mono" id="job-status" name="status">
+                <option value="Running">Running</option>
+                <option value="Idle">Idle</option>
+                <option value="Paused">Paused</option>
+                <option value="Completed">Completed</option>
+              </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary" id="job-submit" style="height:40px;">
+              + Log Job
+            </button>
+          </form>
+        </section>
+
+        <!-- Workload Ledger Table -->
+        <section class="panel" aria-labelledby="ledger-heading">
+          <div class="panel-header">
+            <h2 class="panel-title" id="ledger-heading">Workload Ledger</h2>
+            <div class="toolbar">
+              <label class="sr-only" for="filter-status">Filter by status</label>
+              <select class="select select-sm mono" id="filter-status" style="width:auto;">
+                <option value="">All statuses</option>
+                <option value="Running">Running</option>
+                <option value="Idle">Idle</option>
+                <option value="Paused">Paused</option>
+                <option value="Completed">Completed</option>
+              </select>
+
+              <label class="sr-only" for="filter-model">Filter by GPU model</label>
+              <select class="select select-sm mono" id="filter-model" style="width:auto;">
+                <option value="">All GPU models</option>
+                <option value="H200">H200</option>
+                <option value="H100">H100</option>
+                <option value="H100 SXM">H100 SXM</option>
+                <option value="A100 80GB">A100 80GB</option>
+                <option value="A100">A100</option>
+                <option value="L40S">L40S</option>
+                <option value="A10G">A10G</option>
+                <option value="L4">L4</option>
+                <option value="T4">T4</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Cluster / Job</th>
+                  <th>GPU</th>
+                  <th>Count</th>
+                  <th>Hours</th>
+                  <th>Rate</th>
+                  <th>Est. Cost</th>
+                  <th>Status</th>
+                  <th style="text-align:right;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="jobs-tbody">
+                <tr>
+                  <td colspan="8"><div class="empty-state">Loading workloads...</div></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <span class="logo-frame logo-frame--footer">
+            <img class="logo-img" src="/assets/THE_6TH_DRAFT.jpeg" alt="The 6th Draft logo" />
+          </span>
+          <span class="status-tag">Validation Phase · In Progress</span>
+        </div>
+        <div class="footer-links">
+          <a href="/">Showcase</a>
+          <a href="/admin">Admin Console</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/dashboard.js"></script>
+</body>
+</html>

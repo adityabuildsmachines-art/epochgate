@@ -1,0 +1,7 @@
+node_modules/
+epochgate.sqlite
+epochgate.sqlite-wal
+epochgate.sqlite-shm
+.env
+*.log
+.DS_Store

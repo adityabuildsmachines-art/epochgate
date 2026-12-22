@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sign In · EpochGate — The 6th Draft</title>
+  <meta name="description" content="Sign in to your EpochGate GPU FinOps Engine workspace by The 6th Draft." />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <script src="/js/theme.js"></script>
+</head>
+<body class="auth-page">
+  <header class="auth-topbar">
+    <a class="btn btn-ghost btn-sm" href="/">← Back to Showcase</a>
+    <button type="button" class="theme-toggle" id="theme-toggle-btn" data-theme-toggle aria-label="Toggle color theme">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"></circle>
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+      </svg>
+      <span data-theme-label>Light</span>
+    </button>
+  </header>
+
+  <main class="auth-main">
+    <section class="auth-card" aria-labelledby="login-heading">
+      <div class="auth-logo-block">
+        <a href="/" aria-label="The 6th Draft Home">
+          <span class="logo-frame logo-frame--auth">
+            <img class="logo-img" src="/assets/THE_6TH_DRAFT.jpeg" alt="The 6th Draft logo" />
+          </span>
+        </a>
+        <span class="status-tag">Validation Phase · In Progress</span>
+      </div>
+
+      <h1 id="login-heading">Sign in to EpochGate</h1>
+      <p class="auth-subtitle">Access your GPU workload ledger and FinOps metrics.</p>
+
+      <div class="alert" id="auth-alert" role="alert" aria-live="polite"></div>
+
+      <form id="login-form" class="auth-form" novalidate>
+        <div class="form-field">
+          <label class="form-label" for="login-email">Email Address</label>
+          <input class="input" id="login-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" required />
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="login-password">Password</label>
+          <input class="input" id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required />
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg" id="login-submit" style="width:100%;margin-top:6px;">
+          Sign In
+        </button>
+      </form>
+
+      <div class="auth-footer">
+        <span>New to EpochGate?</span>
+        <a href="/signup">Create an account</a>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+</body>
+</html>

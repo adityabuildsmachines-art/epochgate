@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin Console · EpochGate — The 6th Draft</title>
+  <meta name="description" content="EpochGate administrator console for managing waitlist inquiries, registered users, and platform GPU spend telemetry." />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <script src="/js/theme.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand-link" href="/" aria-label="The 6th Draft — EpochGate Home">
+        <span class="logo-frame">
+          <img class="logo-img" src="/assets/THE_6TH_DRAFT.jpeg" alt="The 6th Draft logo" />
+        </span>
+        <span class="brand-meta">
+          <span class="brand-product">EpochGate</span>
+          <span class="brand-sub">Admin Console</span>
+        </span>
+      </a>
+
+      <div class="nav-actions">
+        <span class="user-chip" id="nav-user-email">Admin</span>
+        <a class="btn btn-secondary btn-sm" href="/dashboard">My Workspace</a>
+        <button type="button" class="theme-toggle" id="theme-toggle-btn" data-theme-toggle aria-label="Toggle color theme">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+          </svg>
+          <span data-theme-label>Light</span>
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" id="logout-btn">Log Out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <div class="container">
+      <div class="workspace-header">
+        <div class="workspace-title-group">
+          <span class="status-tag" style="width:fit-content;">Validation Phase · In Progress</span>
+          <h1>Platform Admin Console</h1>
+          <p class="muted" style="font-size:14px;">Review waitlist inquiries, registered operators, and aggregate GPU spend across EpochGate.</p>
+        </div>
+      </div>
+
+      <!-- Platform Stats -->
+      <section class="kpi-grid" aria-label="Platform statistics">
+        <div class="kpi-card">
+          <span class="kpi-label">Registered Users</span>
+          <span class="kpi-value" id="stat-users">0</span>
+          <span class="kpi-sub">Active accounts in SQLite</span>
+        </div>
+
+        <div class="kpi-card">
+          <span class="kpi-label">Logged GPU Jobs</span>
+          <span class="kpi-value" id="stat-jobs">0</span>
+          <span class="kpi-sub">Across all workspaces</span>
+        </div>
+
+        <div class="kpi-card kpi-card--accent">
+          <span class="kpi-label">Waitlist Inquiries</span>
+          <span class="kpi-value" id="stat-inquiries">0</span>
+          <span class="kpi-sub">Early access submissions</span>
+        </div>
+
+        <div class="kpi-card">
+          <span class="kpi-label">Tracked Spend</span>
+          <span class="kpi-value" id="stat-spend">$0.00</span>
+          <span class="kpi-sub" id="stat-spend-sub">0 GPU-hrs</span>
+        </div>
+      </section>
+
+      <div class="alert" id="admin-alert" role="status" aria-live="polite"></div>
+
+      <div class="tab-bar" role="tablist" aria-label="Admin sections">
+        <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab-target="inquiries" id="tab-inquiries">
+          Waitlist / Inquiries
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab-target="users" id="tab-users">
+          Registered Users
+        </button>
+      </div>
+
+      <!-- Inquiries Panel -->
+      <section class="panel" data-tab-panel="inquiries" aria-labelledby="inquiries-heading">
+        <div class="panel-header">
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+            <h2 class="panel-title" id="inquiries-heading">Waitlist &amp; Early Access Queue</h2>
+            <span class="badge" id="inquiries-count">0 shown</span>
+          </div>
+
+          <div class="toolbar">
+            <label class="sr-only" for="inquiry-search">Search inquiries</label>
+            <input class="input input-sm" id="inquiry-search" type="search" placeholder="Filter name, email, company..." style="width:240px;" />
+            <button type="button" class="btn btn-secondary btn-sm" id="inquiry-search-clear">Clear</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Company</th>
+                <th>Message</th>
+                <th style="text-align:right;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="inquiries-tbody">
+              <tr>
+                <td colspan="6"><div class="empty-state">Loading inquiries...</div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Registered Users Panel -->
+      <section class="panel" data-tab-panel="users" style="display:none;" aria-labelledby="users-heading">
+        <div class="panel-header">
+          <h2 class="panel-title" id="users-heading">Registered Users</h2>
+          <span class="subtle mono" style="font-size:11px;">Password hashes excluded</span>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Jobs</th>
+                <th>Tracked Spend</th>
+                <th>Joined</th>
+              </tr>
+            </thead>
+            <tbody id="users-tbody">
+              <tr>
+                <td colspan="7"><div class="empty-state">Loading users...</div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <span class="logo-frame logo-frame--footer">
+            <img class="logo-img" src="/assets/THE_6TH_DRAFT.jpeg" alt="The 6th Draft logo" />
+          </span>
+          <span class="status-tag">Validation Phase · In Progress</span>
+        </div>
+        <div class="footer-links">
+          <a href="/">Showcase</a>
+          <a href="/dashboard">Workspace</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>
