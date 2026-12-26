@@ -1,13 +1,27 @@
 # EpochGate — The 6th Draft
 
-Full-stack GPU FinOps Engine web application (**Validation Phase · In Progress**) for **The 6th Draft**, backed by SQLite with zero-bloat architecture and ready for Vercel deployment.
+**EpochGate (GPU FinOps Engine)** is built by **The 6th Draft** (**Solo Founder: Aditya Kiran .V**).
+
+It implements a deterministic **3-stage Governance Architecture** backed by **SQLite**, with a **Python 3.14** core engine reference module (`engine/governance_engine.py`), a founder **Admin Console** (`/admin`), **Early Access** request queue, editable **Hackathon & Pitch Stage** presentations, and zero-error **Vercel** deployment configuration.
+
+## Architecture & Highlights
+
+- **Company & Solo Founder**: **The 6th Draft** — Solo Founder: **Aditya Kiran .V**
+- **Product**: **EpochGate** (*GPU FinOps Engine*)
+- **3-Stage Governance Architecture**:
+  1. **Warning & Event Classification** — Flags anomalies (`Idle Zombie`, `Low-Util Stall`, `Runaway Sweep`, `Checkpoint Drift`)
+  2. **Human Checkpoint** — Operator explicitly chooses **Approve Terminate** or **Keep Running**
+  3. **Disruptable vs. Avoidable Cost** — Separates checkpoint-sensitive disruptable spend from reclaimable avoidable waste
+- **Commercial Model**: Divided hybrid pricing — **Monthly Base Fee + Savings Share %**
+- **Design**: Neon electric emerald (`#00f5a0`) & cyan (`#00d9f5`) **The 6th Draft** logo background over obsidian dark mode (with persistent Dark/Light toggle)
+- **Database Storage**: **SQLite** (`epochgate.sqlite` locally / `/tmp/epochgate.sqlite` on Vercel serverless)
 
 ## Stack
 
-- **Runtime**: Node.js `>= 22.5` (tested on `v22.23.5`) using built-in `node:sqlite` (`DatabaseSync`) and `node:crypto` (`scrypt`)
-- **Backend**: Express 5 (`server.js`) — single npm dependency
-- **Database**: Local SQLite (`epochgate.sqlite`), auto-initialized and seeded on startup via isolated `db.js`
-- **Frontend**: Vanilla HTML, CSS, and JavaScript with persistent Dark/Light Mode (`localStorage`)
+- **Core Governance Engine (Reference Module)**: **Python 3.14** (`engine/governance_engine.py`, zero third-party deps, `sqlite3` schema parity)
+- **Web Server / Vercel Serverless Bridge**: Node.js `>= 22.5` (`node:sqlite` + `node:crypto` `scrypt`) + Express 5 (`server.js`, `api/index.js`)
+- **Frontend**: Vanilla HTML5, CSS3, JavaScript (zero build step)
+- **Hosting**: Vercel (`vercel.json` bundles `views/**` and `engine/**` and serves static assets from `public/`)
 
 ## Quick Start (Local)
 
@@ -18,72 +32,44 @@ npm start
 
 Open `http://localhost:3000`.
 
-For auto-reload during development:
+## Founder Admin Console (`/admin`)
 
-```bash
-npm run dev
-```
+Six integrated tabs:
+1. **Early Access Queue** — Search, filter by status (`New`, `Reviewing`, `Approved`, `Contacted`), update status inline, or delete
+2. **Governance Checkpoints** — Review Stage 1 warnings, execute Stage 2 human checkpoints (`Terminate` / `Keep Running`), inspect Stage 3 Disruptable vs. Avoidable cost, or queue new events
+3. **Presentations (About)** — Add, edit, or remove **Hackathon & Pitch Stage** entries shown live on the public homepage (`/`)
+4. **Registered Users** — View all registered accounts and spend totals (password hashes excluded)
+5. **Code & Tech Stack (Python 3.14)** — Live stack matrix, runtime/SQLite diagnostics, source inspector (`engine/governance_engine.py`, `vercel.json`, `package.json`, SQLite schema) with copy button, and Vercel checklist
+6. **Admin Credentials** — Update your own founder **display name, email, and password** directly in SQLite (salted `scrypt` + session revocation)
 
-## Deploy to Vercel (Public Website)
+## Default Admin Credentials & Vercel Environment Variables
 
-This repository includes [vercel.json](vercel.json), the serverless entrypoint [api/index.js](api/index.js), and [.env.example](.env.example).
+On first startup, `db.js` idempotently seeds one admin account (override in Vercel Environment Variables before going live):
 
-1. Go to [vercel.com/new](https://vercel.com/new) and import this GitHub repository.
-2. In **Project Settings → General**, set **Node.js Version** to **22.x** (required for built-in `node:sqlite`).
-3. In **Project Settings → Environment Variables**, configure:
-   - `NODE_ENV` = `production`
-   - `ADMIN_EMAIL` = your admin email
-   - `ADMIN_PASSWORD` = a strong unique password *(do not use the local dev default publicly)*
-   - `ADMIN_NAME` = `The 6th Draft Admin`
-4. Click **Deploy**. Vercel routes static assets (`/css/*`, `/js/*`, `/assets/*`) directly from `public/` and routes all HTML pages (`/`, `/login`, `/signup`, `/dashboard`, `/admin`) and `/api/*` endpoints through `api/index.js` so auth guards remain enforced.
-
-### Persistent Hosted Database (Recommended for Production)
-
-> **Important:** Vercel serverless functions have an **ephemeral filesystem**. When `VERCEL=1` is detected, `db.js` writes to `/tmp/epochgate.sqlite` so the app boots cleanly for demos, but data resets across cold starts.
-
-For persistent production storage with minimal changes, swap `db.js` to a hosted database:
-
-- **Option A — Turso (libSQL, identical SQLite SQL)** *(recommended)*:
-  1. Create a database at [turso.tech](https://turso.tech) and copy `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`.
-  2. Run `npm install @libsql/client`.
-  3. Add `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` to Vercel Environment Variables.
-  4. Replace `db.js` with the provided reference adapter [db.turso.example.js](db.turso.example.js) and add `await` to the `db.*` calls in `server.js` (making those handlers `async`).
-- **Option B — Neon / Vercel Postgres**:
-  Swap the queries inside `db.js` to use `@neondatabase/serverless` or `pg` with the same 4-table schema (`users`, `inquiries`, `gpu_jobs`, `sessions`).
-- **Option C — Persistent-Disk Node Host (zero code changes)**:
-  Deploy the existing `db.js` unmodified on Render, Railway, or Fly.io with a mounted persistent volume and set `DATABASE_PATH=/data/epochgate.sqlite`.
-
-## Seeded Admin Credentials
-
-On first startup, `db.js` idempotently seeds one administrator account (override via `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `ADMIN_NAME` environment variables before starting):
-
-| Field | Local Default |
+| Variable | Local Default |
 | :--- | :--- |
-| Email | `admin@the6thdraft.com` |
-| Password | `EpochAdmin!2026` |
-| Role | `admin` |
+| `ADMIN_NAME` | `Aditya Kiran .V` |
+| `ADMIN_EMAIL` | `admin@the6thdraft.com` |
+| `ADMIN_PASSWORD` | `EpochAdmin!2026` *(change immediately in production)* |
 
-## Pages & Routes
+## Deploy to Vercel (Zero-Error Setup)
 
-| Route | Access | Purpose |
-| :--- | :--- | :--- |
-| `/` | Public | Showcase, core capabilities, interactive GPU cost estimator, and waitlist form (`inquiries` table) |
-| `/login` | Public | Sign in with salted `scrypt` verification and HTTP-only session cookie |
-| `/signup` | Public | Create a standard `user` account |
-| `/dashboard` | Authenticated | Log GPU workloads, filter, edit status inline, delete jobs, view live KPI cards |
-| `/admin` | `admin` only | Platform stats, search/delete waitlist inquiries, inspect registered users |
+1. Import this GitHub repository at [vercel.com/new](https://vercel.com/new).
+2. In **Project Settings → General**, set **Node.js Version** to **22.x** (required for built-in `node:sqlite`).
+3. In **Project Settings → Environment Variables**, add:
+   - `NODE_ENV` = `production`
+   - `ADMIN_NAME` = `Aditya Kiran .V`
+   - `ADMIN_EMAIL` = your chosen email
+   - `ADMIN_PASSWORD` = your chosen strong password
+4. Click **Deploy** and verify `GET /api/health` returns `{"ok": true, ...}`.
 
-## SQLite Schema (`epochgate.sqlite`)
+> **Note on SQLite persistence on Vercel:** Serverless functions have an ephemeral filesystem, so `/tmp/epochgate.sqlite` resets across cold starts unless paired with a hosted libSQL/SQLite service such as Turso (see `db.turso.example.js`). For always-on local disk SQLite, deploy unmodified on Render, Railway, or Fly.io with `DATABASE_PATH=/data/epochgate.sqlite`.
 
-All SQL queries are isolated in `db.js` using parameterized `?` placeholders:
+## SQLite Tables (`epochgate.sqlite`)
 
-- `users`: `id`, `name`, `email` (`UNIQUE`), `password_hash`, `role`, `created_at`
-- `inquiries`: `id`, `name`, `email`, `company`, `message`, `created_at`
-- `gpu_jobs`: `id`, `user_id` (FK), `job_name`, `gpu_model`, `gpu_count`, `hours_used`, `hourly_rate`, `status`, `created_at`
-- `sessions`: `id`, `token_hash` (`UNIQUE`), `user_id` (FK), `expires_at`, `created_at`
-
-## Logo Blending
-
-`public/assets/THE_6TH_DRAFT.jpeg` is used unmodified across the navbar, footer, and auth headers:
-- **Light Mode**: `mix-blend-mode: multiply;` removes the white JPEG background seamlessly.
-- **Dark Mode**: `filter: invert(1); mix-blend-mode: screen;` renders the black stencil mark in crisp white on dark surfaces.
+- `users` — accounts & roles (`user`, `admin`)
+- `inquiries` — Early Access waitlist submissions with status workflow
+- `gpu_jobs` — authenticated workspace GPU workloads
+- `sessions` — SHA-256 hashed HTTP-only session tokens
+- `governance_events` — Stage 1 warning/classification, Stage 2 human checkpoint, Stage 3 disruptable vs. avoidable cost
+- `presentations` — editable Hackathon & Pitch Stage cards displayed in the About section

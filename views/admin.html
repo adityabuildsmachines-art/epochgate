@@ -3,12 +3,20 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Admin Console · EpochGate — The 6th Draft</title>
-  <meta name="description" content="EpochGate administrator console for managing waitlist inquiries, registered users, and platform GPU spend telemetry." />
+  <title>Founder Admin Console · EpochGate — The 6th Draft</title>
+  <meta name="description" content="EpochGate founder admin console for Aditya Kiran .V — monitor early access requests, governance human checkpoints, presentations, Python 3.14 engine code, Vercel deployment health, and admin credentials." />
   <link rel="stylesheet" href="/css/styles.css" />
   <script src="/js/theme.js"></script>
 </head>
 <body>
+  <div class="neon-logo-backdrop neon-logo-backdrop--subtle" aria-hidden="true">
+    <div class="neon-aura neon-aura--emerald"></div>
+    <div class="neon-aura neon-aura--cyan"></div>
+    <div class="neon-logo-watermark">
+      <img src="/assets/THE_6TH_DRAFT.jpeg" alt="" />
+    </div>
+  </div>
+
   <header class="site-header">
     <div class="container nav-inner">
       <a class="brand-link" href="/" aria-label="The 6th Draft — EpochGate Home">
@@ -17,7 +25,7 @@
         </span>
         <span class="brand-meta">
           <span class="brand-product">EpochGate</span>
-          <span class="brand-sub">Admin Console</span>
+          <span class="brand-sub">Founder Admin Console</span>
         </span>
       </a>
 
@@ -40,61 +48,88 @@
     <div class="container">
       <div class="workspace-header">
         <div class="workspace-title-group">
-          <span class="status-tag" style="width:fit-content;">Validation Phase · In Progress</span>
-          <h1>Platform Admin Console</h1>
-          <p class="muted" style="font-size:14px;">Review waitlist inquiries, registered operators, and aggregate GPU spend across EpochGate.</p>
+          <span class="status-tag" style="width:fit-content;">Solo Founder Console · The 6th Draft</span>
+          <h1>EpochGate Admin Console</h1>
+          <p class="muted" style="font-size:14px;">Built for <strong>Aditya Kiran .V</strong> — live early access requests, 3-stage governance checkpoints, stage presentations, <strong>Python 3.14</strong> code &amp; Vercel deployment status, and admin credentials.</p>
         </div>
+        <button type="button" class="btn btn-cyan btn-sm" id="admin-refresh-btn">Refresh Live Data</button>
       </div>
 
-      <!-- Platform Stats -->
+      <div class="security-banner" id="default-creds-banner" style="display:none;">
+        <span><strong>Security Notice:</strong> You are currently using the default seeded admin account. Set your own custom email and password now.</span>
+        <button type="button" class="btn btn-secondary btn-sm" id="jump-to-account-btn">Change Email &amp; Password →</button>
+      </div>
+
+      <!-- Platform KPIs -->
       <section class="kpi-grid" aria-label="Platform statistics">
-        <div class="kpi-card">
-          <span class="kpi-label">Registered Users</span>
-          <span class="kpi-value" id="stat-users">0</span>
-          <span class="kpi-sub">Active accounts in SQLite</span>
-        </div>
-
-        <div class="kpi-card">
-          <span class="kpi-label">Logged GPU Jobs</span>
-          <span class="kpi-value" id="stat-jobs">0</span>
-          <span class="kpi-sub">Across all workspaces</span>
-        </div>
-
         <div class="kpi-card kpi-card--accent">
-          <span class="kpi-label">Waitlist Inquiries</span>
+          <span class="kpi-label">Early Access Requests</span>
           <span class="kpi-value" id="stat-inquiries">0</span>
-          <span class="kpi-sub">Early access submissions</span>
+          <span class="kpi-sub" id="stat-inquiries-sub">0 new awaiting review</span>
+        </div>
+
+        <div class="kpi-card kpi-card--warn">
+          <span class="kpi-label">Pending Checkpoints</span>
+          <span class="kpi-value" id="stat-pending">0</span>
+          <span class="kpi-sub" id="stat-pending-sub">0 governance events total</span>
         </div>
 
         <div class="kpi-card">
-          <span class="kpi-label">Tracked Spend</span>
-          <span class="kpi-value" id="stat-spend">$0.00</span>
-          <span class="kpi-sub" id="stat-spend-sub">0 GPU-hrs</span>
+          <span class="kpi-label">Avoidable vs Disruptable</span>
+          <span class="kpi-value text-accent" id="stat-avoidable">$0</span>
+          <span class="kpi-sub" id="stat-cost-sub">$0 disruptable protected</span>
+        </div>
+
+        <div class="kpi-card">
+          <span class="kpi-label">Users &amp; Tracked Spend</span>
+          <span class="kpi-value" id="stat-users">0</span>
+          <span class="kpi-sub" id="stat-spend-sub">0 jobs · $0 tracked</span>
         </div>
       </section>
 
       <div class="alert" id="admin-alert" role="status" aria-live="polite"></div>
 
+      <!-- Tabs -->
       <div class="tab-bar" role="tablist" aria-label="Admin sections">
         <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab-target="inquiries" id="tab-inquiries">
-          Waitlist / Inquiries
+          Early Access Queue
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab-target="governance" id="tab-governance">
+          Governance Checkpoints
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab-target="presentations" id="tab-presentations">
+          Presentations (About)
         </button>
         <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab-target="users" id="tab-users">
           Registered Users
         </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab-target="code" id="tab-code">
+          Code &amp; Tech Stack (Python 3.14)
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab-target="account" id="tab-account">
+          Admin Credentials
+        </button>
       </div>
 
-      <!-- Inquiries Panel -->
+      <!-- TAB 1: Early Access / Inquiries -->
       <section class="panel" data-tab-panel="inquiries" aria-labelledby="inquiries-heading">
         <div class="panel-header">
           <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-            <h2 class="panel-title" id="inquiries-heading">Waitlist &amp; Early Access Queue</h2>
+            <h2 class="panel-title" id="inquiries-heading">Early Access &amp; Waitlist Queue</h2>
             <span class="badge" id="inquiries-count">0 shown</span>
           </div>
 
           <div class="toolbar">
+            <label class="sr-only" for="inquiry-status-filter">Filter by status</label>
+            <select class="select select-sm mono" id="inquiry-status-filter" style="width:auto;">
+              <option value="">All statuses</option>
+              <option value="New">New</option>
+              <option value="Reviewing">Reviewing</option>
+              <option value="Approved">Approved</option>
+              <option value="Contacted">Contacted</option>
+            </select>
             <label class="sr-only" for="inquiry-search">Search inquiries</label>
-            <input class="input input-sm" id="inquiry-search" type="search" placeholder="Filter name, email, company..." style="width:240px;" />
+            <input class="input input-sm" id="inquiry-search" type="search" placeholder="Filter name, email, company..." style="width:220px;" />
             <button type="button" class="btn btn-secondary btn-sm" id="inquiry-search-clear">Clear</button>
           </div>
         </div>
@@ -104,23 +139,205 @@
             <thead>
               <tr>
                 <th>ID</th>
-                <th>Name</th>
+                <th>Requester</th>
                 <th>Email</th>
                 <th>Company</th>
-                <th>Message</th>
+                <th>Cluster Notes</th>
+                <th>Status</th>
                 <th style="text-align:right;">Action</th>
               </tr>
             </thead>
             <tbody id="inquiries-tbody">
               <tr>
-                <td colspan="6"><div class="empty-state">Loading inquiries...</div></td>
+                <td colspan="7"><div class="empty-state">Loading early access requests...</div></td>
               </tr>
             </tbody>
           </table>
         </div>
       </section>
 
-      <!-- Registered Users Panel -->
+      <!-- TAB 2: Governance Checkpoints -->
+      <section class="panel" data-tab-panel="governance" style="display:none;" aria-labelledby="governance-heading">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title" id="governance-heading">Governance Architecture Queue</h2>
+            <p class="subtle mono" style="font-size:11px;margin-top:4px;">Stage 1 Warning &amp; Classification → Stage 2 Human Checkpoint → Stage 3 Disruptable vs. Avoidable Cost</p>
+          </div>
+          <div class="toolbar">
+            <label class="sr-only" for="gov-status-filter">Filter checkpoints</label>
+            <select class="select select-sm mono" id="gov-status-filter" style="width:auto;">
+              <option value="">All decisions</option>
+              <option value="Pending">Pending</option>
+              <option value="Approved Terminate">Approved Terminate</option>
+              <option value="Keep Running">Keep Running</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap" style="margin-bottom:24px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Job / Event</th>
+                <th>Stage 1 · Classification &amp; Warning</th>
+                <th>Stage 3 · Cost Split</th>
+                <th>Stage 2 · Human Checkpoint</th>
+                <th style="text-align:right;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="governance-tbody">
+              <tr>
+                <td colspan="5"><div class="empty-state">Loading governance events...</div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div style="border-top:1px solid var(--border);padding-top:20px;">
+          <h3 style="font-size:16px;margin-bottom:12px;">Log Governance Event</h3>
+          <form id="governance-form" class="workspace-stack" style="gap:12px;" novalidate>
+            <div class="admin-form-grid-4">
+              <div class="form-field">
+                <label class="form-label" for="gov-job">Job Name *</label>
+                <input class="input input-sm" id="gov-job" type="text" placeholder="nightly-eval-07" required />
+              </div>
+              <div class="form-field">
+                <label class="form-label" for="gov-model">GPU Model</label>
+                <select class="select select-sm mono" id="gov-model">
+                  <option value="H200">H200</option>
+                  <option value="H100 SXM" selected>H100 SXM</option>
+                  <option value="H100">H100</option>
+                  <option value="A100 80GB">A100 80GB</option>
+                  <option value="A100">A100</option>
+                  <option value="L40S">L40S</option>
+                  <option value="A10G">A10G</option>
+                  <option value="L4">L4</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label class="form-label" for="gov-count">GPUs</label>
+                <input class="input input-sm mono" id="gov-count" type="number" min="1" max="4096" value="8" required />
+              </div>
+              <div class="form-field">
+                <label class="form-label" for="gov-classification">Classification</label>
+                <select class="select select-sm mono" id="gov-classification">
+                  <option value="Idle Zombie">Idle Zombie</option>
+                  <option value="Low-Util Stall">Low-Util Stall</option>
+                  <option value="Runaway Sweep">Runaway Sweep</option>
+                  <option value="Checkpoint Drift">Checkpoint Drift</option>
+                  <option value="Nominal">Nominal</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="admin-form-grid-4">
+              <div class="form-field">
+                <label class="form-label" for="gov-severity">Severity</label>
+                <select class="select select-sm mono" id="gov-severity">
+                  <option value="Low">Low</option>
+                  <option value="Medium">Medium</option>
+                  <option value="High" selected>High</option>
+                  <option value="Critical">Critical</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label class="form-label" for="gov-disruptable">Disruptable Cost ($)</label>
+                <input class="input input-sm mono" id="gov-disruptable" type="number" min="0" step="0.01" value="85.00" required />
+              </div>
+              <div class="form-field">
+                <label class="form-label" for="gov-avoidable">Avoidable Cost ($)</label>
+                <input class="input input-sm mono" id="gov-avoidable" type="number" min="0" step="0.01" value="420.00" required />
+              </div>
+              <div class="form-field" style="justify-content:flex-end;">
+                <button type="submit" class="btn btn-primary btn-sm" id="gov-submit">+ Queue Checkpoint</button>
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="gov-warning">Warning Message *</label>
+              <input class="input input-sm" id="gov-warning" type="text" placeholder="WARNING: Utilization dropped below 5% for 3h with valid checkpoint." required maxlength="500" />
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB 3: Presentations (Hackathons & Pitch Stages shown on homepage) -->
+      <section class="panel" data-tab-panel="presentations" style="display:none;" aria-labelledby="presentations-heading">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title" id="presentations-heading">Hackathon &amp; Pitch Stage Presentations</h2>
+            <p class="subtle mono" style="font-size:11px;margin-top:4px;">Changes immediately reflect in the public About section on /</p>
+          </div>
+        </div>
+
+        <div class="table-wrap" style="margin-bottom:24px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Stage</th>
+                <th>Event Name</th>
+                <th>Date / Location</th>
+                <th>Summary</th>
+                <th style="text-align:right;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="presentations-tbody">
+              <tr>
+                <td colspan="5"><div class="empty-state">Loading presentations...</div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div style="border-top:1px solid var(--border);padding-top:20px;">
+          <h3 style="font-size:16px;margin-bottom:12px;" id="pres-form-title">Add Presentation / Milestone</h3>
+          <form id="presentation-form" class="workspace-stack" style="gap:12px;" novalidate>
+            <input type="hidden" id="pres-edit-id" value="" />
+            <div class="admin-form-grid-4">
+              <div class="form-field">
+                <label class="form-label" for="pres-stage">Stage Type</label>
+                <select class="select select-sm mono" id="pres-stage">
+                  <option value="Hackathon">Hackathon</option>
+                  <option value="Pitch Stage">Pitch Stage</option>
+                  <option value="Demo Day">Demo Day</option>
+                  <option value="Conference">Conference</option>
+                  <option value="Showcase">Showcase</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label class="form-label" for="pres-name">Event Name *</label>
+                <input class="input input-sm" id="pres-name" type="text" placeholder="e.g., AI Builders Hackathon 2026" required />
+              </div>
+              <div class="form-field">
+                <label class="form-label" for="pres-date">Date</label>
+                <input class="input input-sm" id="pres-date" type="text" placeholder="e.g., Dec 2026" />
+              </div>
+              <div class="form-field">
+                <label class="form-label" for="pres-location">Location / Stage</label>
+                <input class="input input-sm" id="pres-location" type="text" placeholder="e.g., Bengaluru / Online" />
+              </div>
+            </div>
+
+            <div class="admin-form-grid-3">
+              <div class="form-field" style="grid-column:span 2;">
+                <label class="form-label" for="pres-summary">Summary</label>
+                <input class="input input-sm" id="pres-summary" type="text" placeholder="What was presented or demoed..." maxlength="600" />
+              </div>
+              <div class="form-field">
+                <label class="form-label" for="pres-badge">Badge Label</label>
+                <input class="input input-sm" id="pres-badge" type="text" placeholder="Presented / Finalist" value="Presented" maxlength="40" />
+              </div>
+            </div>
+
+            <div class="toolbar">
+              <button type="submit" class="btn btn-primary btn-sm" id="pres-submit">Save Presentation</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="pres-cancel-edit" style="display:none;">Cancel Edit</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB 4: Registered Users -->
       <section class="panel" data-tab-panel="users" style="display:none;" aria-labelledby="users-heading">
         <div class="panel-header">
           <h2 class="panel-title" id="users-heading">Registered Users</h2>
@@ -148,6 +365,92 @@
           </table>
         </div>
       </section>
+
+      <!-- TAB 5: Code, Tech Stack (Python 3.14) & Vercel Deployment -->
+      <section class="panel" data-tab-panel="code" style="display:none;" aria-labelledby="code-heading">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title" id="code-heading">Code, Tech Stack &amp; Deployment Console</h2>
+            <p class="subtle mono" style="font-size:11px;margin-top:4px;">Core Engine Stack: <strong class="text-accent">Python 3.14</strong> · Storage: SQLite · Hosting: Vercel + GitHub</p>
+          </div>
+          <span class="status-tag">Zero-Error Vercel Config</span>
+        </div>
+
+        <div class="stack-grid" id="stack-grid">
+          <div class="stack-card stack-card--highlight">
+            <span class="stack-layer">Core Governance Engine</span>
+            <span class="stack-tech">Python 3.14</span>
+            <span class="stack-detail">Loading tech stack details...</span>
+          </div>
+        </div>
+
+        <h3 style="font-size:15px;margin-bottom:10px;">Live Runtime &amp; SQLite Diagnostics</h3>
+        <div class="diag-grid" id="diag-grid">
+          <div class="diag-item"><div class="diag-label">Engine Stack</div><div class="diag-val text-accent">Python 3.14</div></div>
+          <div class="diag-item"><div class="diag-label">Web Runtime</div><div class="diag-val" id="diag-node">—</div></div>
+          <div class="diag-item"><div class="diag-label">Environment</div><div class="diag-val" id="diag-env">—</div></div>
+          <div class="diag-item"><div class="diag-label">SQLite Size</div><div class="diag-val" id="diag-db-size">—</div></div>
+        </div>
+
+        <h3 style="font-size:15px;margin-bottom:10px;">Source Code Inspector</h3>
+        <div class="code-viewer" style="margin-bottom:22px;">
+          <div class="code-viewer-bar">
+            <div class="code-file-tabs" id="code-file-tabs"></div>
+            <button type="button" class="btn btn-secondary btn-sm" id="copy-code-btn">Copy Code</button>
+          </div>
+          <pre class="code-pre" id="code-pre">Loading source files...</pre>
+        </div>
+
+        <h3 style="font-size:15px;margin-bottom:10px;">Vercel Deployment Checklist</h3>
+        <ul class="deploy-checklist">
+          <li><span class="deploy-ok">[OK]</span> <span><code>vercel.json</code> bundles <code>views/**</code> and <code>engine/**</code> into <code>api/index.js</code></span></li>
+          <li><span class="deploy-ok">[OK]</span> <span>Static files served cleanly from <code>public/</code> (<code>/css</code>, <code>/js</code>, <code>/assets</code>)</span></li>
+          <li><span class="deploy-ok">[OK]</span> <span>SQLite auto-initializes on boot with WAL safe fallback on <code>/tmp/epochgate.sqlite</code></span></li>
+          <li><span class="deploy-ok">[OK]</span> <span>Python 3.14 module placed in <code>engine/</code> so Vercel builds with zero Python runtime conflicts</span></li>
+          <li><span class="deploy-ok">[OK]</span> <span><code>GET /api/health</code> live endpoint ready for deployment verification</span></li>
+          <li><span class="deploy-ok">[OK]</span> <span>Set <code>ADMIN_EMAIL</code> &amp; <code>ADMIN_PASSWORD</code> env vars in Vercel for persistent credentials</span></li>
+        </ul>
+      </section>
+
+      <!-- TAB 6: Admin Credentials (Choose Email & Password) -->
+      <section class="panel" data-tab-panel="account" style="display:none;" aria-labelledby="account-heading">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title" id="account-heading">Founder Admin Email &amp; Password</h2>
+            <p class="subtle mono" style="font-size:11px;margin-top:4px;">Choose your own admin login email, display name, and password. Stored hashed with salted scrypt in SQLite.</p>
+          </div>
+        </div>
+
+        <form id="account-form" class="form-grid" style="max-width:680px;" novalidate>
+          <div class="form-field">
+            <label class="form-label" for="acc-name">Display Name *</label>
+            <input class="input" id="acc-name" type="text" required maxlength="80" placeholder="Aditya Kiran .V" />
+          </div>
+
+          <div class="form-field">
+            <label class="form-label" for="acc-email">Admin Email *</label>
+            <input class="input" id="acc-email" type="email" required maxlength="160" placeholder="founder@the6thdraft.com" />
+          </div>
+
+          <div class="form-field">
+            <label class="form-label" for="acc-current-password">Current Password *</label>
+            <input class="input" id="acc-current-password" type="password" autocomplete="current-password" required placeholder="Verify current password" />
+          </div>
+
+          <div class="form-field">
+            <label class="form-label" for="acc-new-password">New Password (optional)</label>
+            <input class="input" id="acc-new-password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Min 8 characters to change" />
+          </div>
+
+          <div class="form-field form-field--full" style="margin-top:6px;">
+            <button type="submit" class="btn btn-primary" id="account-submit" style="width:fit-content;">Save Admin Credentials</button>
+          </div>
+        </form>
+
+        <div style="margin-top:24px;padding-top:18px;border-top:1px solid var(--border);font-size:13px;color:var(--text-secondary);max-width:680px;">
+          <strong>Tip for Vercel persistence:</strong> Because Vercel serverless uses an ephemeral <code>/tmp/epochgate.sqlite</code> filesystem across cold starts unless paired with Turso/libSQL, also set <code>ADMIN_EMAIL</code> and <code>ADMIN_PASSWORD</code> in <strong>Vercel → Project Settings → Environment Variables</strong> so your chosen credentials always seed automatically.
+        </div>
+      </section>
     </div>
   </main>
 
@@ -158,11 +461,12 @@
           <span class="logo-frame logo-frame--footer">
             <img class="logo-img" src="/assets/THE_6TH_DRAFT.jpeg" alt="The 6th Draft logo" />
           </span>
-          <span class="status-tag">Validation Phase · In Progress</span>
+          <span class="status-tag">EpochGate · Founder Admin Console</span>
         </div>
         <div class="footer-links">
-          <a href="/">Showcase</a>
+          <a href="/">Public Site</a>
           <a href="/dashboard">Workspace</a>
+          <a href="/api/health" target="_blank" rel="noopener">API Health</a>
         </div>
       </div>
     </div>

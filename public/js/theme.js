@@ -10,9 +10,7 @@
     } catch (_) {
       // Ignore storage errors in restricted browsing contexts.
     }
-    return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches
-      ? 'light'
-      : 'dark';
+    return 'dark';
   }
 
   function applyTheme(theme) {

@@ -9,7 +9,15 @@
   <script src="/js/theme.js"></script>
 </head>
 <body class="auth-page">
-  <header class="auth-topbar">
+  <div class="neon-logo-backdrop neon-logo-backdrop--subtle" aria-hidden="true">
+    <div class="neon-aura neon-aura--emerald"></div>
+    <div class="neon-aura neon-aura--cyan"></div>
+    <div class="neon-logo-watermark">
+      <img src="/assets/THE_6TH_DRAFT.jpeg" alt="" />
+    </div>
+  </div>
+
+  <header class="auth-topbar" style="position:relative;z-index:2;">
     <a class="btn btn-ghost btn-sm" href="/">← Back to Showcase</a>
     <button type="button" class="theme-toggle" id="theme-toggle-btn" data-theme-toggle aria-label="Toggle color theme">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
@@ -21,18 +29,18 @@
   </header>
 
   <main class="auth-main">
-    <section class="auth-card" aria-labelledby="login-heading">
+    <section class="auth-card hero-neon-ring" aria-labelledby="login-heading">
       <div class="auth-logo-block">
         <a href="/" aria-label="The 6th Draft Home">
           <span class="logo-frame logo-frame--auth">
             <img class="logo-img" src="/assets/THE_6TH_DRAFT.jpeg" alt="The 6th Draft logo" />
           </span>
         </a>
-        <span class="status-tag">Validation Phase · In Progress</span>
+        <span class="status-tag">EpochGate · GPU FinOps Engine</span>
       </div>
 
       <h1 id="login-heading">Sign in to EpochGate</h1>
-      <p class="auth-subtitle">Access your GPU workload ledger and FinOps metrics.</p>
+      <p class="auth-subtitle">Enter your email and password to open your workspace or Founder Admin Console.</p>
 
       <div class="alert" id="auth-alert" role="alert" aria-live="polite"></div>
 

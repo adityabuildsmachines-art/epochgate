@@ -1,5 +1,6 @@
 'use strict';
 
+const fs = require('node:fs');
 const path = require('node:path');
 const express = require('express');
 const db = require('./db');
@@ -31,6 +32,17 @@ const ALLOWED_GPU_MODELS = new Set([
 ]);
 
 const ALLOWED_JOB_STATUSES = new Set(['Running', 'Idle', 'Paused', 'Completed']);
+const ALLOWED_INQUIRY_STATUSES = new Set(['New', 'Reviewing', 'Approved', 'Contacted']);
+const ALLOWED_CLASSIFICATIONS = new Set([
+  'Idle Zombie',
+  'Low-Util Stall',
+  'Runaway Sweep',
+  'Checkpoint Drift',
+  'Nominal',
+]);
+const ALLOWED_SEVERITIES = new Set(['Low', 'Medium', 'High', 'Critical']);
+const ALLOWED_CHECKPOINT_STATUSES = new Set(['Pending', 'Approved Terminate', 'Keep Running']);
+const ALLOWED_STAGE_TYPES = new Set(['Hackathon', 'Pitch Stage', 'Demo Day', 'Conference', 'Showcase']);
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 app.disable('x-powered-by');
@@ -244,6 +256,22 @@ app.post('/api/auth/logout', (req, res) => {
 /* Public Waitlist / Inquiry API                                              */
 /* -------------------------------------------------------------------------- */
 
+app.get('/api/health', (_req, res) => {
+  return res.json({
+    ok: true,
+    service: 'EpochGate — GPU FinOps Engine',
+    company: 'The 6th Draft',
+    storage: 'SQLite',
+    engineTarget: 'Python 3.14',
+    nodeVersion: process.version,
+    timestamp: new Date().toISOString(),
+  });
+});
+
+app.get('/api/presentations', (_req, res) => {
+  return res.json({ presentations: db.listPresentations() });
+});
+
 app.post('/api/inquiries', (req, res) => {
   const name = sanitizeText(req.body?.name, 100);
   const email = sanitizeText(req.body?.email, 160).toLowerCase();
@@ -396,8 +424,26 @@ app.get('/api/admin/stats', requireAdminApi, (_req, res) => {
 
 app.get('/api/admin/inquiries', requireAdminApi, (req, res) => {
   const q = sanitizeText(req.query?.q, 120);
-  const inquiries = db.listInquiries(q);
+  const status = sanitizeText(req.query?.status, 30);
+  const safeStatus = ALLOWED_INQUIRY_STATUSES.has(status) ? status : '';
+  const inquiries = db.listInquiries(q, safeStatus);
   return res.json({ inquiries });
+});
+
+app.patch('/api/admin/inquiries/:id', requireAdminApi, (req, res) => {
+  const id = parsePositiveId(req.params.id);
+  if (!id) {
+    return res.status(400).json({ error: 'Invalid inquiry ID.' });
+  }
+  const status = sanitizeText(req.body?.status, 30);
+  if (!ALLOWED_INQUIRY_STATUSES.has(status)) {
+    return res.status(400).json({ error: 'Invalid inquiry status.' });
+  }
+  const updated = db.updateInquiryStatus(id, status);
+  if (!updated) {
+    return res.status(404).json({ error: 'Inquiry not found.' });
+  }
+  return res.json({ inquiry: updated, stats: db.getPlatformStats() });
 });
 
 app.delete('/api/admin/inquiries/:id', requireAdminApi, (req, res) => {
@@ -417,6 +463,299 @@ app.delete('/api/admin/inquiries/:id', requireAdminApi, (req, res) => {
 app.get('/api/admin/users', requireAdminApi, (_req, res) => {
   const users = db.listUsersWithStats();
   return res.json({ users });
+});
+
+/* Governance Events (Stage 1 -> Stage 2 Human Checkpoint -> Stage 3 Cost) */
+
+app.get('/api/admin/governance', requireAdminApi, (req, res) => {
+  const status = sanitizeText(req.query?.status, 30);
+  const safeStatus = ALLOWED_CHECKPOINT_STATUSES.has(status) ? status : '';
+  return res.json({ events: db.listGovernanceEvents(safeStatus) });
+});
+
+app.post('/api/admin/governance', requireAdminApi, (req, res) => {
+  const jobName = sanitizeText(req.body?.job_name, 120);
+  const gpuModel = sanitizeText(req.body?.gpu_model, 30);
+  const gpuCount = Number(req.body?.gpu_count);
+  const classification = sanitizeText(req.body?.classification, 40) || 'Idle Zombie';
+  const severity = sanitizeText(req.body?.severity, 20) || 'Medium';
+  const warningMessage = sanitizeText(req.body?.warning_message, 500);
+  const disruptableCost = Number(req.body?.disruptable_cost);
+  const avoidableCost = Number(req.body?.avoidable_cost);
+
+  if (jobName.length < 2) {
+    return res.status(400).json({ error: 'Job name must be at least 2 characters.' });
+  }
+  if (!ALLOWED_GPU_MODELS.has(gpuModel)) {
+    return res.status(400).json({ error: 'Invalid GPU model.' });
+  }
+  if (!Number.isInteger(gpuCount) || gpuCount < 1 || gpuCount > 4096) {
+    return res.status(400).json({ error: 'GPU count must be an integer between 1 and 4,096.' });
+  }
+  if (!ALLOWED_CLASSIFICATIONS.has(classification)) {
+    return res.status(400).json({ error: 'Invalid event classification.' });
+  }
+  if (!ALLOWED_SEVERITIES.has(severity)) {
+    return res.status(400).json({ error: 'Invalid severity level.' });
+  }
+  if (warningMessage.length < 5) {
+    return res.status(400).json({ error: 'Warning message is required.' });
+  }
+  if (!Number.isFinite(disruptableCost) || disruptableCost < 0 || !Number.isFinite(avoidableCost) || avoidableCost < 0) {
+    return res.status(400).json({ error: 'Disruptable and avoidable costs must be non-negative numbers.' });
+  }
+
+  const event = db.createGovernanceEvent({
+    jobName,
+    gpuModel,
+    gpuCount,
+    classification,
+    severity,
+    warningMessage,
+    disruptableCost,
+    avoidableCost,
+  });
+  return res.status(201).json({ event, stats: db.getPlatformStats() });
+});
+
+app.patch('/api/admin/governance/:id', requireAdminApi, (req, res) => {
+  const id = parsePositiveId(req.params.id);
+  if (!id) {
+    return res.status(400).json({ error: 'Invalid governance event ID.' });
+  }
+  const decision = sanitizeText(req.body?.checkpoint_status, 30);
+  if (!ALLOWED_CHECKPOINT_STATUSES.has(decision)) {
+    return res.status(400).json({ error: 'Invalid human checkpoint decision.' });
+  }
+  const updated = db.decideGovernanceEvent(id, {
+    checkpointStatus: decision,
+    decidedBy: req.user.email,
+  });
+  if (!updated) {
+    return res.status(404).json({ error: 'Governance event not found.' });
+  }
+  return res.json({ event: updated, stats: db.getPlatformStats() });
+});
+
+app.delete('/api/admin/governance/:id', requireAdminApi, (req, res) => {
+  const id = parsePositiveId(req.params.id);
+  if (!id) {
+    return res.status(400).json({ error: 'Invalid governance event ID.' });
+  }
+  const deleted = db.deleteGovernanceEvent(id);
+  if (!deleted) {
+    return res.status(404).json({ error: 'Governance event not found.' });
+  }
+  return res.json({ ok: true, stats: db.getPlatformStats() });
+});
+
+/* Presentations / Hackathons / Pitch Stages CRUD */
+
+app.get('/api/admin/presentations', requireAdminApi, (_req, res) => {
+  return res.json({ presentations: db.listPresentations() });
+});
+
+app.post('/api/admin/presentations', requireAdminApi, (req, res) => {
+  const stageType = sanitizeText(req.body?.stage_type, 30) || 'Hackathon';
+  const eventName = sanitizeText(req.body?.event_name, 140);
+  const dateLabel = sanitizeText(req.body?.date_label, 60);
+  const location = sanitizeText(req.body?.location, 120);
+  const summary = sanitizeText(req.body?.summary, 600);
+  const statusBadge = sanitizeText(req.body?.status_badge, 40) || 'Presented';
+  const sortOrder = Number(req.body?.sort_order) || 0;
+
+  if (!ALLOWED_STAGE_TYPES.has(stageType)) {
+    return res.status(400).json({ error: 'Invalid stage type.' });
+  }
+  if (eventName.length < 2) {
+    return res.status(400).json({ error: 'Event name must be at least 2 characters.' });
+  }
+
+  const presentation = db.createPresentation({
+    stageType,
+    eventName,
+    dateLabel,
+    location,
+    summary,
+    statusBadge,
+    sortOrder,
+  });
+  return res.status(201).json({ presentation, stats: db.getPlatformStats() });
+});
+
+app.patch('/api/admin/presentations/:id', requireAdminApi, (req, res) => {
+  const id = parsePositiveId(req.params.id);
+  if (!id) {
+    return res.status(400).json({ error: 'Invalid presentation ID.' });
+  }
+  const payload = {};
+  if (req.body?.stage_type !== undefined) {
+    const stageType = sanitizeText(req.body.stage_type, 30);
+    if (!ALLOWED_STAGE_TYPES.has(stageType)) {
+      return res.status(400).json({ error: 'Invalid stage type.' });
+    }
+    payload.stageType = stageType;
+  }
+  if (req.body?.event_name !== undefined) {
+    const eventName = sanitizeText(req.body.event_name, 140);
+    if (eventName.length < 2) {
+      return res.status(400).json({ error: 'Event name must be at least 2 characters.' });
+    }
+    payload.eventName = eventName;
+  }
+  if (req.body?.date_label !== undefined) payload.dateLabel = sanitizeText(req.body.date_label, 60);
+  if (req.body?.location !== undefined) payload.location = sanitizeText(req.body.location, 120);
+  if (req.body?.summary !== undefined) payload.summary = sanitizeText(req.body.summary, 600);
+  if (req.body?.status_badge !== undefined) payload.statusBadge = sanitizeText(req.body.status_badge, 40);
+  if (req.body?.sort_order !== undefined) payload.sortOrder = Number(req.body.sort_order) || 0;
+
+  const updated = db.updatePresentation(id, payload);
+  if (!updated) {
+    return res.status(404).json({ error: 'Presentation entry not found.' });
+  }
+  return res.json({ presentation: updated, stats: db.getPlatformStats() });
+});
+
+app.delete('/api/admin/presentations/:id', requireAdminApi, (req, res) => {
+  const id = parsePositiveId(req.params.id);
+  if (!id) {
+    return res.status(400).json({ error: 'Invalid presentation ID.' });
+  }
+  const deleted = db.deletePresentation(id);
+  if (!deleted) {
+    return res.status(404).json({ error: 'Presentation entry not found.' });
+  }
+  return res.json({ ok: true, stats: db.getPlatformStats() });
+});
+
+/* Admin Code Viewer & Tech Stack (Python 3.14) + System Diagnostics */
+
+function readSafeFile(relPath, fallback) {
+  try {
+    return fs.readFileSync(path.join(__dirname, relPath), 'utf8');
+  } catch {
+    return fallback;
+  }
+}
+
+app.get('/api/admin/code', requireAdminApi, (_req, res) => {
+  const pythonEngine = readSafeFile(
+    path.join('engine', 'governance_engine.py'),
+    '# engine/governance_engine.py not found in bundle.'
+  );
+  const vercelConfig = readSafeFile('vercel.json', '{}');
+  const pkgJson = readSafeFile('package.json', '{}');
+  const schemaSnippet = [
+    '-- EpochGate SQLite Schema (epochgate.sqlite)',
+    'users              (id, name, email UNIQUE, password_hash, role, created_at)',
+    'inquiries          (id, name, email, company, message, status, created_at)',
+    'gpu_jobs           (id, user_id FK, job_name, gpu_model, gpu_count, hours_used, hourly_rate, status, created_at)',
+    'sessions           (id, token_hash UNIQUE, user_id FK, expires_at, created_at)',
+    'governance_events  (id, job_name, gpu_model, gpu_count, classification, severity, warning_message, checkpoint_status, disruptable_cost, avoidable_cost, decided_by, decided_at, created_at)',
+    'presentations      (id, stage_type, event_name, date_label, location, summary, status_badge, sort_order, created_at)',
+  ].join('\n');
+
+  return res.json({
+    techStack: [
+      { layer: 'Core Governance Engine', tech: 'Python 3.14', detail: 'Event classification, Human Checkpoint rules, Disruptable vs. Avoidable cost engine (engine/governance_engine.py)' },
+      { layer: 'Database Storage', tech: 'SQLite', detail: 'Local SQLite via node:sqlite + Python sqlite3 schema parity (parameterized queries, WAL safe fallback)' },
+      { layer: 'Deployment Target', tech: 'Vercel Serverless', detail: 'api/index.js + vercel.json zero-error routing, static public/ assets, bundled views/ and engine/' },
+      { layer: 'Web Bridge Runtime', tech: `Node.js ${process.version}`, detail: 'Express 5 HTTP server, scrypt password hashing, HTTP-only session cookies' },
+      { layer: 'Frontend UI', tech: 'HTML5 / Vanilla CSS / JS', detail: 'Zero-build neon stencil design system with persistent dark/light theme' },
+      { layer: 'Source & CI/CD', tech: 'GitHub → Vercel', detail: 'Automatic build & deploy on push to main branch' },
+    ],
+    files: [
+      { id: 'python', label: 'engine/governance_engine.py', language: 'Python 3.14', content: pythonEngine },
+      { id: 'vercel', label: 'vercel.json', language: 'JSON', content: vercelConfig },
+      { id: 'package', label: 'package.json', language: 'JSON', content: pkgJson },
+      { id: 'schema', label: 'epochgate.sqlite schema', language: 'SQL', content: schemaSnippet },
+    ],
+  });
+});
+
+app.get('/api/admin/system', requireAdminApi, (_req, res) => {
+  const dbDiag = db.getDatabaseDiagnostics();
+  const usingDefaultAdminCreds =
+    reqEmailMatchesDefault(reqUserFromContext(_req)) && !process.env.ADMIN_PASSWORD;
+
+  return res.json({
+    service: 'EpochGate — GPU FinOps Engine',
+    company: 'The 6th Draft',
+    founder: 'Aditya Kiran .V (Solo Founder)',
+    engineTechStack: 'Python 3.14',
+    webRuntime: `Node.js ${process.version}`,
+    vercelDetected: Boolean(process.env.VERCEL),
+    vercelRegion: process.env.VERCEL_REGION || 'local',
+    nodeEnv: process.env.NODE_ENV || 'development',
+    uptimeSeconds: Math.floor(process.uptime()),
+    database: dbDiag,
+    usingDefaultAdminPassword: Boolean(usingDefaultAdminCreds),
+    envConfigured: {
+      ADMIN_EMAIL: Boolean(process.env.ADMIN_EMAIL),
+      ADMIN_PASSWORD: Boolean(process.env.ADMIN_PASSWORD),
+      DATABASE_PATH: Boolean(process.env.DATABASE_PATH),
+    },
+  });
+});
+
+function reqUserFromContext(req) {
+  return req && req.user ? req.user : null;
+}
+
+function reqEmailMatchesDefault(user) {
+  return Boolean(user && String(user.email).toLowerCase() === 'admin@the6thdraft.com');
+}
+
+/* Admin Self-Service Credential Update (Email + Name + Password) */
+
+app.post('/api/admin/account', requireAdminApi, (req, res) => {
+  const currentPassword = typeof req.body?.current_password === 'string' ? req.body.current_password : '';
+  const newName = sanitizeText(req.body?.name, 80);
+  const newEmail = sanitizeText(req.body?.email, 160).toLowerCase();
+  const newPassword = typeof req.body?.new_password === 'string' ? req.body.new_password : '';
+
+  const existing = db.findUserWithHashById(req.user.id);
+  if (!existing || !verifyPassword(currentPassword, existing.password_hash)) {
+    return res.status(401).json({ error: 'Current password is incorrect.' });
+  }
+  if (!EMAIL_RE.test(newEmail)) {
+    return res.status(400).json({ error: 'Please enter a valid admin email address.' });
+  }
+  if (newName.length < 2) {
+    return res.status(400).json({ error: 'Display name must be at least 2 characters.' });
+  }
+
+  const emailOwner = db.findUserByEmail(newEmail);
+  if (emailOwner && emailOwner.id !== req.user.id) {
+    return res.status(409).json({ error: 'Another account is already using that email address.' });
+  }
+
+  let nextHash;
+  if (newPassword) {
+    if (newPassword.length < 8 || newPassword.length > 128) {
+      return res.status(400).json({ error: 'New password must be between 8 and 128 characters.' });
+    }
+    nextHash = hashPassword(newPassword);
+  }
+
+  const updated = db.updateUserCredentials({
+    id: req.user.id,
+    name: newName,
+    email: newEmail,
+    passwordHash: nextHash,
+  });
+
+  if (nextHash) {
+    db.deleteUserSessionsExcept(req.user.id, req.sessionToken);
+  }
+
+  return res.json({
+    ok: true,
+    user: updated,
+    message: nextHash
+      ? 'Admin email, name, and password updated in SQLite. Other sessions were revoked.'
+      : 'Admin email and name updated in SQLite.',
+  });
 });
 
 /* -------------------------------------------------------------------------- */
